@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 · YOUR YEAR</title>
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --surface: #151b29;
+      --surface-2: #1f283d;
+      --text: #f3f6fc;
+      --muted: #9aa6bd;
+      --accent: #7dd3fc;
+      --accent-2: #c084fc;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    .loading {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 20%, rgba(125, 211, 252, 0.14), transparent 55%), var(--bg);
+      transition: opacity 0.3s ease;
+    }
+
+    .loading.done { opacity: 0; pointer-events: none; }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading h1 { font-size: 20px; }
+    .loading p { font-size: 14px; color: var(--muted); max-width: 360px; line-height: 1.6; }
+
+    .btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #090d16;
+      flex: 1;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      flex: 1;
+    }
+
+    .deck {
+      height: 100dvh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+    }
+
+    .slide {
+      min-height: 100dvh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      position: relative;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(165deg, rgba(28, 37, 56, 0.94), rgba(15, 20, 31, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .title { font-size: 28px; line-height: 1.25; font-weight: 800; margin-bottom: 10px; }
+    .sub { font-size: 14px; line-height: 1.65; color: var(--muted); margin-bottom: 18px; }
+
+    .big {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 6px 0 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .box .k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .box .v { font-size: 18px; font-weight: 700; }
+
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 6px;
+      height: 112px;
+      align-items: end;
+      padding: 12px 10px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 14px;
+    }
+
+    .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
+    .bar { width: 100%; min-height: 4px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+    .m { font-size: 10px; color: var(--muted); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(125, 211, 252, 0.14);
+      color: #bae6fd;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+
+    .quote {
+      border-left: 3px solid var(--accent-2);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px 14px;
+      border-radius: 0 12px 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+
+    .poster-img {
+      width: 100%;
+      max-height: 44dvh;
+      object-fit: contain;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #090c12;
+      margin: 8px 0 14px;
+      display: block;
+    }
+
+    .actions { display: flex; gap: 10px; }
+
+    .hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dots {
+      position: fixed;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 30;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+
+    .dot.active { height: 18px; background: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="loading" id="loading">
+    <div class="spinner" id="spinner"></div>
+    <h1 id="loadTitle">正在前往 Sharkey 授权…</h1>
+    <p id="loadDesc">点击允许后将自动在本地统计你的年度嘟文。</p>
+    <button class="btn btn-ghost" id="retryBtn" style="display:none;flex:none" onclick="location.reload()">重试</button>
+  </div>
+
+  <main class="deck" id="deck" hidden></main>
+  <nav class="dots" id="dots"></nav>
+  <canvas id="canvas" width="1080" height="1920" hidden></canvas>
+
+  <script>
+    // 改成你的 Sharkey 实例地址（不含末尾斜杠）
+    const https://worldexcute.me = "https://你的sharkey域名";
+    const YEAR = Number(new URLSearchParams(location.search).get("year")) || 2026;
+    const APP_NAME = `${YEAR} 年度总结`;
+    const AUTH_KEY = `sharkey_wrapped_${YEAR}`;
+
+    const loading = document.getElementById("loading");
+    const spinner = document.getElementById("spinner");
+    const loadTitle = document.getElementById("loadTitle");
+    const loadDesc = document.getElementById("loadDesc");
+    const retryBtn = document.getElementById("retryBtn");
+    const deck = document.getElementById("deck");
+    const dots = document.getElementById("dots");
+    const canvas = document.getElementById("canvas");
+
+    let posterBlob = null;
+
+    function status(title, desc, err = false) {
+      loadTitle.textContent = title;
+      loadDesc.textContent = desc;
+      spinner.style.display = err ? "none" : "block";
+      retryBtn.style.display = err ? "inline-block" : "none";
+    }
+
+    function cleanUrl() {
+      const u = new URL(location.href);
+      u.searchParams.delete("session");
+      return u.toString();
+    }
+
+    function goAuth() {
+      const sid = crypto.randomUUID();
+      sessionStorage.setItem("miauth_sid", sid);
+      const auth = new URL(`${https://worldexcute.me}/miauth/${sid}`);
+      auth.searchParams.set("name", APP_NAME);
+      auth.searchParams.set("callback", cleanUrl());
+      auth.searchParams.set("permission", "read:account,read:notes");
+      location.replace(auth.toString());
+    }
+
+    async function getAuth() {
+      const cached = sessionStorage.getItem(AUTH_KEY);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed?.token && parsed?.user?.id) return parsed;
+        } catch (_) {}
+      }
+
+      const sid = new URLSearchParams(location.search).get("session") || sessionStorage.getItem("miauth_sid");
+      if (!sid) {
+        goAuth();
+        return null;
+      }
+
+      status("正在确认授权…", "正在获取只读令牌。");
+      const res = await fetch(`${https://worldexcute.me}/api/miauth/${encodeURIComponent(sid)}/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      if (!res.ok) throw new Error(`授权校验失败 (${res.status})`);
+      const data = await res.json();
+      if (!data.ok || !data.token || !data.user) {
+        sessionStorage.removeItem("miauth_sid");
+        goAuth();
+        return null;
+      }
+
+      const payload = { token: data.token, user: data.user };
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(payload));
+      sessionStorage.removeItem("miauth_sid");
+      history.replaceState({}, "", cleanUrl());
+      return payload;
+    }
+
+    async function fetchYearNotes(token, userId) {
+      const start = new Date(YEAR, 0, 1).getTime();
+      const end = new Date(YEAR + 1, 0, 1).getTime();
+      const list = [];
+      let untilId;
+      let page = 0;
+
+      while (true) {
+        page++;
+        status(`正在读取 ${YEAR} 年嘟文…`, `第 ${page} 页 · 已收集 ${list.length} 条`);
+        const body = { i: token, userId, limit: 100 };
+        if (untilId) body.untilId = untilId;
+
+        const res = await fetch(`${https://worldexcute.me}/api/users/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`拉取嘟文失败 (${res.status})`);
+        const batch = await res.json();
+        if (!Array.isArray(batch) || !batch.length) break;
+
+        let stop = false;
+        for (const n of batch) {
+          const t = new Date(n.createdAt).getTime();
+          if (t >= end) continue;
+          if (t < start) { stop = true; break; }
+          list.push(n);
+        }
+        if (stop || batch.length < 100) break;
+        untilId = batch[batch.length - 1].id;
+      }
+      return list;
+    }
+
+    function sumReactions(note) {
+      if (!note.reactions || typeof note.reactions !== "object") return 0;
+      return Object.values(note.reactions).reduce((a, b) => a + (typeof b === "number" ? b : 0), 0);
+    }
+
+    function analyze(notes) {
+      const months = Array(12).fill(0);
+      const hours = Array(24).fill(0);
+      const tags = new Map();
+      let chars = 0, media = 0, reactions = 0, renotes = 0, replies = 0, late = 0, morning = 0;
+      let topNote = null, topScore = -1;
+
+      for (const n of notes) {
+        const d = new Date(n.createdAt);
+        const h = d.getHours();
+        months[d.getMonth()]++;
+        hours[h]++;
+        if (h >= 0 && h <= 4) late++;
+        if (h >= 6 && h <= 9) morning++;
+
+        const txt = (n.text || "").trim();
+        chars += txt.length;
+        if (Array.isArray(n.files) && n.files.length) media++;
+        if (Array.isArray(n.tags)) {
+          for (const t of n.tags) tags.set(t, (tags.get(t) || 0) + 1);
+        }
+
+        const r = sumReactions(n);
+        const rn = n.renoteCount || 0;
+        const rp = n.repliesCount || 0;
+        reactions += r; renotes += rn; replies += rp;
+
+        const score = r + rn * 2 + rp * 2;
+        if (score > topScore && txt) {
+          topScore = score;
+          topNote = txt.slice(0, 88);
+        }
+      }
+
+      const total = notes.length;
+      const topMonth = months.indexOf(Math.max(...months)) + 1;
+      const topHour = hours.indexOf(Math.max(...hours));
+      const activeMonths = months.filter(Boolean).length;
+      const avgChars = total ? Math.round(chars / total) : 0;
+      const mediaPct = total ? Math.round((media / total) * 100) : 0;
+      const lateRatio = total ? late / total : 0;
+      const morningRatio = total ? morning / total : 0;
+      const interactions = reactions + renotes + replies;
+      const topTags = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([tag, count]) => ({ tag, count }));
+
+      // 纯规则人格画像（零 AI）
+      const keywords = [];
+      let personaTitle = "年度记录者";
+      if (total === 0) {
+        personaTitle = "静默观察者";
+        keywords.push("留白一年", "潜水漫游", "低频信号", "蓄力中");
+      } else {
+        if (lateRatio >= 0.25) { personaTitle = "深夜漫游的观察者"; keywords.push("夜猫子"); }
+        else if (morningRatio >= 0.25) { personaTitle = "晨光里的记录者"; keywords.push("早起鸟"); }
+        else if (total >= 300) { personaTitle = "高频脉冲发射机"; keywords.push("高产输出"); }
+        else { personaTitle = "从容的日常编年史家"; keywords.push("稳健节奏"); }
+
+        keywords.push(avgChars < 35 ? "碎片记录者" : avgChars >= 120 ? "长文倾诉者" : "细节控");
+        keywords.push(mediaPct >= 45 ? "视觉捕手" : "文字派");
+        keywords.push(interactions >= Math.max(20, total * 1.5) ? "共振放大器" : "自洽表达");
+        keywords.push(activeMonths >= 10 ? "全年在线" : `${topMonth} 月爆发`);
+      }
+
+      const desc = total === 0
+        ? `${YEAR} 年你还没有留下公开嘟文，但每一次驻足都算数。`
+        : `${YEAR} 年你发了 ${total} 条嘟文，${topMonth} 月最活跃，常在 ${topHour}:00 前后出没${topTags[0] ? `，#${topTags[0].tag} 出现最多` : ""}。`;
+
+      return {
+        year: YEAR, total, months, hours, topMonth, topHour, activeMonths,
+        avgChars, mediaPct, reactions, renotes, replies, interactions,
+        topTags, topNote, personaTitle, keywords: keywords.slice(0, 5), desc
+      };
+    }
+
+    function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
+      const chars = [...String(text || "")];
+      let line = "", yy = y, count = 0;
+      for (const ch of chars) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxW && line) {
+          count++;
+          if (count >= maxLines) {
+            ctx.fillText(line.slice(0, -1) + "…", x, yy);
+            return yy + lh;
+          }
+          ctx.fillText(line, x, yy);
+          line = ch;
+          yy += lh;
+        } else {
+          line = test;
+        }
+      }
+      if (line) { ctx.fillText(line, x, yy); yy += lh; }
+      return yy;
+    }
+
+    async function drawPoster(user, s) {
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#101626");
+      g.addColorStop(0.55, "#19152d");
+      g.addColorStop(1, "#0b0e17");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.15)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(56, 56, w - 112, h - 112);
+
+      let y = 170;
+      const x = 104, mw = w - 208;
+
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "700 34px sans-serif";
+      ctx.fillText(`${s.year} · YOUR YEAR`, x, y);
+
+      y += 62;
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 32px sans-serif";
+      ctx.fillText(`@${user.username || user.id} · ${user.name || user.username || ""}`, x, y);
+
+      y += 108;
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 72px sans-serif";
+      y = wrapText(ctx, s.personaTitle, x, y, mw, 92, 2) + 32;
+
+      ctx.font = "600 30px sans-serif";
+      let cx = x, cy = y;
+      for (const kw of s.keywords) {
+        const label = `# ${kw}`;
+        const bw = ctx.measureText(label).width + 36;
+        if (cx + bw > x + mw) { cx = x; cy += 66; }
+        ctx.fillStyle = "rgba(125,211,252,0.15)";
+        ctx.fillRect(cx, cy - 38, bw, 52);
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillText(label, cx + 18, cy);
+        cx += bw + 14;
+      }
+      y = cy + 96;
+
+      const cards = [
+        ["年度嘟文", `${s.total} 条`],
+        ["最活跃月份", `${s.topMonth} 月`],
+        ["高峰时段", `${s.topHour}:00`],
+        ["互动总量", `${s.interactions}`]
+      ];
+      const gap = 24, bw = (mw - gap) / 2, bh = 154;
+      cards.forEach(([k, v], i) => {
+        const bx = x + (i % 2) * (bw + gap);
+        const by = y + Math.floor(i / 2) * (bh + gap);
+        ctx.fillStyle = "rgba(255,255,255,0.05)";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 28px sans-serif";
+        ctx.fillText(k, bx + 28, by + 54);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 46px sans-serif";
+        ctx.fillText(v, bx + 28, by + 118);
+      });
+      y += bh * 2 + gap + 76;
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "400 34px sans-serif";
+      wrapText(ctx, s.desc, x, y, mw, 52, 5);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "400 26px sans-serif";
+      ctx.fillText(`Local render · ${https://worldexcute.me}`, x, h - 104);
+
+      return new Promise(resolve => {
+        canvas.toBlob(blob => {
+          posterBlob = blob;
+          resolve(blob ? URL.createObjectURL(blob) : canvas.toDataURL("image/png"));
+        }, "image/png");
+      });
+    }
+
+    function esc(v) {
+      return String(v || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function render(user, s, posterUrl) {
+      const maxM = Math.max(1, ...s.months);
+      const bars = s.months.map((c, i) => `
+        <div class="col" title="${i + 1} 月：${c} 条">
+          <div class="bar" style="height:${Math.max(6, Math.round(c / maxM * 100))}%"></div>
+          <div class="m">${i + 1}</div>
+        </div>
+      `).join("");
+
+      const slides = [
+        `<section class="slide"><div class="card">
+          <div class="eyebrow">${s.year} · YOUR YEAR</div>
+          <h1 class="title">你好，${esc(user.name || user.username)}</h1>
+          <p class="sub">下滑查看你的年度时间线摘要。</p>
+          <div class="big">${s.total}</div>
+          <div class="box"><div class="k">活跃月份</div><div class="v">${s.activeMonths} / 12</div></div>
+        </div><div class="hint">↓ 向下滑动</div></section>`,
+
+        `<section class="slide"><div class="card">
+          <div class="eyebrow">RHYTHM</div>
+          <h2 class="title">${s.topMonth} 月最热闹 · ${s.topHour}:00 常出没</h2>
+          <div class="bars">${bars}</div>
+          <div class="grid">
+            <div class="box"><div class="k">平均字数</div><div class="v">${s.avgChars}</div></div>
+            <div class="box"><div class="k">带图占比</div><div class="v">${s.mediaPct}%</div></div>
+          </div>
+        </div><div class="hint">↓ 继续下滑</div></section>`,
+
+        `<section class="slide"><div class="card">
+          <div class="eyebrow">TAGS & ECHO</div>
+          <h2 class="title">互动 ${s.interactions} 次</h2>
+          <p class="sub">反应 ${s.reactions} · 转发 ${s.renotes} · 回复 ${s.replies}</p>
+          <div class="chips">${s.topTags.length ? s.topTags.map(t => `<span class="chip">#${esc(t.tag)} · ${t.count}</span>`).join("") : `<span class="chip">暂无标签</span>`}</div>
+          ${s.topNote ? `<div class="quote">「${esc(s.topNote)}」</div>` : ""}
+        </div><div class="hint">↓ 查看画像</div></section>`,
+
+        `<section class="slide"><div class="card">
+          <div class="eyebrow">PERSONA</div>
+          <h2 class="title">${esc(s.personaTitle)}</h2>
+          <div class="chips">${s.keywords.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>
+          <div class="quote">${esc(s.desc)}</div>
+        </div><div class="hint">↓ 生成海报</div></section>`,
+
+        `<section class="slide"><div class="card">
+          <div class="eyebrow">POSTER</div>
+          <h2 class="title">保存或分享</h2>
+          <img class="poster-img" src="${posterUrl}" alt="年度海报" />
+          <div class="actions">
+            <button class="btn btn-primary" id="saveBtn">保存 PNG</button>
+            <button class="btn btn-ghost" id="shareBtn">系统分享</button>
+          </div>
+        </div></section>`
+      ];
+
+      deck.innerHTML = slides.join("");
+      deck.hidden = false;
+
+      document.getElementById("saveBtn")?.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = posterUrl;
+        a.download = `sharkey-wrapped-${s.year}.png`;
+        a.click();
+      });
+
+      document.getElementById("shareBtn")?.addEventListener("click", async () => {
+        try {
+          if (posterBlob && navigator.canShare) {
+            const file = new File([posterBlob], `sharkey-wrapped-${s.year}.png`, { type: "image/png" });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: `${s.year} 年度总结`, text: s.personaTitle, files: [file] });
+              return;
+            }
+          }
+          if (navigator.share) {
+            await navigator.share({ title: `${s.year} 年度总结`, text: s.personaTitle, url: location.href });
+            return;
+          }
+          alert("请点击「保存 PNG」或在图片上长按保存。");
+        } catch (_) {}
+      });
+
+      dots.innerHTML = slides.map((_, i) => `<button class="dot ${i === 0 ? "active" : ""}" data-i="${i}"></button>`).join("");
+      const dotList = [...dots.querySelectorAll(".dot")];
+      dotList.forEach(d => d.addEventListener("click", () => deck.children[Number(d.dataset.i)]?.scrollIntoView({ behavior: "smooth" })));
+      deck.addEventListener("scroll", () => {
+        const idx = Math.round(deck.scrollTop / Math.max(1, deck.clientHeight));
+        dotList.forEach((d, i) => d.classList.toggle("active", i === idx));
+      }, { passive: true });
+    }
+
+    (async () => {
+      try {
+        if (!https://worldexcute.me || https://worldexcute.me.includes("你的sharkey域名")) {
+          status("请先配置域名", "把代码里的 https://worldexcute.me 改成你的 Sharkey 地址。", true);
+          return;
+        }
+        const auth = await getAuth();
+        if (!auth) return;
+        const notes = await fetchYearNotes(auth.token, auth.user.id);
+        const stats = analyze(notes);
+        console.log("SHARKEY_WRAPPED_STATS", stats);
+        const posterUrl = await drawPoster(auth.user, stats);
+        render(auth.user, stats, posterUrl);
+        loading.classList.add("done");
+      } catch (e) {
+        console.error(e);
+        status("加载失败", String(e?.message || e), true);
+      }
+    })();
+  </script>
+</body>
+</html>
